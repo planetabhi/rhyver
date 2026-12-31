@@ -1,0 +1,11 @@
+/// A `rhyver` app compiled to WebAssembly.
+Package {
+    name: "rhyver.demo"
+    version: "0.1.0"
+    deps: [
+        Dep { name: "rhyver" },
+        Dep { name: "ui", source: .Blood, allow_ffi: true, allow_callbacks: ["blood_ui_live_relayout_cb"] },
+        Dep { name: "ui.web", source: .Blood },
+    ]
+    ffi: .Some { value: Ffi { symbols: ["open_surface", "close_surface", "step_surface", "edit_surface", "read_surface_*"] } }
+}

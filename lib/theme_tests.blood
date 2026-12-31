@@ -1,0 +1,58 @@
+namespace rhyver.theme_tests
+
+priv fn contrast(a: ui.Color, b: ui.Color) -> f64 {
+    color.contrast_ratio(color.Rgb.new(a.r, a.g, a.b), color.Rgb.new(b.r, b.g, b.b))
+}
+
+test "text and control borders meet WCAG contrast in both themes" {
+    for t in [rhyver.Theme.dark(), rhyver.Theme.light()] {
+        assert contrast(t.text, t.bg) >= 4.5
+        assert contrast(t.text, t.surface) >= 4.5
+        assert contrast(t.muted, t.bg) >= 4.5
+        assert contrast(t.on_accent, t.accent) >= 4.5
+        assert contrast(t.on_danger, t.danger) >= 4.5
+        assert contrast(t.danger, t.bg) >= 4.5
+        assert contrast(t.border, t.bg) >= 3.0
+    }
+}
+
+priv enum Msg { Press, Name { text: str } }
+
+@derive(Copy)
+priv struct State {
+    light: bool = false
+}
+
+priv fn draw(s: State, mut v: ui.View<Msg>) {
+    let t = if s.light { rhyver.Theme.light() } else { rhyver.Theme.dark() }
+    v.col("root", ui.Box { gap: 8.0 }) { mut v =>
+        rhyver.button(mut v, "a", t, "Enregistrer les préférences 保存 حفظ", .Press, .{ fill: true })
+        rhyver.button(mut v, "b", t, "Save", .Press, .{ kind: .Danger })
+        rhyver.input(mut v, "name", t, "Nom complet ✓", "Zoë", "Requis", |move text| Msg.Name { text }, .{})
+        rhyver.switch(mut v, "s", t, "الإشعارات", true, .Press, .{})
+    }
+}
+
+test "switching theme at runtime keeps focus" {
+    let w = ui.Scene.open<Msg>(128, 320.0, 320.0)
+    let sh = ui.FakeShell {}
+    let _ = w.step_with(State {}, mut sh, ui.OutlineText {}, draw)
+    let id = rhyver.button_id(ui.key("root"), "b")
+    let s = State {}
+    w.input_with(mut s, .Focus { id }, draw, |mut _s, move _m, move cmds| cmds)
+    w.invalidate()
+    let _ = w.step_with(State { light: true }, mut sh, ui.OutlineText {}, draw)
+    assert w.focused() == id
+}
+
+test "non-Latin text in a narrow window passes the layout lint in both themes" {
+    for light in [false, true] {
+        let w = ui.Scene.open<Msg>(128, 240.0, 320.0)
+        let sh = ui.FakeShell {}
+        let _ = w.step_with(State { light }, mut sh, ui.OutlineText {}, draw)
+        // `ui.web` always renders with the dark engine theme.
+        let findings = ui.lint_layout(w, ui.LayoutLintConfig { theme: .Dark })
+        for f in findings { let _ = dbg(f.detail.clone()) }
+        assert findings.len() == 0
+    }
+}

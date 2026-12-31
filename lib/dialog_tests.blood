@@ -1,0 +1,158 @@
+namespace rhyver.dialog_tests
+
+priv enum Msg {
+    Open
+    Close
+    Background
+    Name { text: str }
+}
+
+priv struct State {
+    open: bool = false
+    name: str = ""
+    background: u64 = 0
+    hide_trigger: bool = false
+    lines: u64 = 1
+}
+
+priv fn draw(s: State, mut v: ui.View<Msg>) {
+    let t = rhyver.Theme.dark()
+    v.stack("app", ui.Box { h: .Fill }) { mut v =>
+        v.col("page", ui.Box { h: .Fill, gap: 8.0 }) { mut v =>
+            if !(s.open && s.hide_trigger) {
+                rhyver.button(mut v, "open", t, "Open", .Open, .{})
+            }
+            rhyver.button(mut v, "other", t, "Other", .Background, .{})
+            v.key(.Char { ch: 115 }, ui.Mods { cmd: true }, .Background)
+        }
+        rhyver.dialog(mut v, "dlg", t, "Settings", s.open, .Close) { mut v =>
+            rhyver.input(mut v, "name", t, "Name", s.name, "", |move text| Msg.Name { text }, .{})
+            for i in 0..s.lines {
+                v.item(i, "Line ${i}", ui.Font.sized(13.0, ui.FACE_REGULAR))
+            }
+        }
+    }
+}
+
+priv fn trigger() -> ui.Id { rhyver.button_id(ui.key("app").child("page"), "open") }
+priv fn other() -> ui.Id { rhyver.button_id(ui.key("app").child("page"), "other") }
+priv fn close_button() -> ui.Id { rhyver.dialog_close_id(ui.key("app"), "dlg") }
+priv fn panel() -> ui.Id { ui.key("app").child("dlg").child("center").child("panel") }
+
+priv fn on(mut s: State, move msg: Msg, move cmds: ui.Cmds<Msg>) -> ui.Cmds<Msg> {
+    match move msg {
+        .Open => {
+            s.open = true
+            cmds.focus(close_button())
+        }
+        .Close => {
+            s.open = false
+            cmds.focus(trigger())
+        }
+        .Background => s.background += 1
+        .Name { text } => s.name = move text
+    }
+    move cmds
+}
+
+priv fn refresh(mut w: ui.Scene<Msg>, s: State) {
+    let sh = ui.FakeShell {}
+    let _ = w.step_with(s, mut sh, ui.OutlineText {}, draw)
+}
+
+priv fn scene(s: State, width: f32, height: f32) -> ui.Scene<Msg> {
+    let w = ui.Scene.open<Msg>(256, width, height)
+    refresh(mut w, s)
+    w
+}
+
+priv fn open_dialog(mut w: ui.Scene<Msg>, mut s: State) {
+    w.input_with(mut s, .Activate { id: trigger() }, draw, on)
+    refresh(mut w, s)
+}
+
+test "opening moves focus in and Escape returns it to the trigger" {
+    let s = State {}
+    let w = scene(s, 640.0, 480.0)
+    open_dialog(mut w, mut s)
+    assert s.open
+    assert w.focused() == close_button()
+    w.input_with(mut s, .Key { key: .Escape }, draw, on)
+    refresh(mut w, s)
+    assert !s.open
+    assert w.focused() == trigger()
+}
+
+test "screen readers hear a named dialog" {
+    let s = State {}
+    let w = scene(s, 640.0, 480.0)
+    open_dialog(mut w, mut s)
+    assert w.a11y.speak(panel()) == "Settings, dialog"
+}
+
+test "the close button closes" {
+    let s = State {}
+    let w = scene(s, 640.0, 480.0)
+    open_dialog(mut w, mut s)
+    w.input_with(mut s, .Key { key: .Enter }, draw, on)
+    assert !s.open
+}
+
+test "Tab stays inside the dialog" {
+    let s = State {}
+    let w = scene(s, 640.0, 480.0)
+    open_dialog(mut w, mut s)
+    for _i in 0..6u64 {
+        w.input_with(mut s, .Key { key: .Tab }, draw, on)
+        assert w.focused() != trigger() && w.focused() != other()
+        assert !w.focused().is_none()
+    }
+}
+
+test "the background gets no clicks or shortcuts" {
+    let s = State {}
+    let w = scene(s, 640.0, 480.0)
+    let .Some(r) = w.rect_of(other()) else { assert false; return }
+    open_dialog(mut w, mut s)
+    w.input_with(mut s, .Down { x: r.x + 4.0, y: r.y + 4.0 }, draw, on)
+    w.input_with(mut s, .Up { x: r.x + 4.0, y: r.y + 4.0 }, draw, on)
+    w.input_with(mut s, .Key { key: .Char { ch: 115 }, mods: ui.Mods { cmd: true } }, draw, on)
+    w.input_with(mut s, .Activate { id: other() }, draw, on)
+    assert s.background == 0
+    assert s.open
+}
+
+test "Escape while typing closes the dialog and keeps the text" {
+    let s = State {}
+    let w = scene(s, 640.0, 480.0)
+    open_dialog(mut w, mut s)
+    w.input_with(mut s, .Focus { id: rhyver.input_id(panel().child("body"), "name") }, draw, on)
+    w.input_with(mut s, .Commit { text: "a" }, draw, on)
+    assert s.name == "a"
+    w.input_with(mut s, .Key { key: .Escape }, draw, on)
+    assert !s.open
+    assert s.name == "a"
+}
+
+test "a removed trigger does not break closing" {
+    let s = State { hide_trigger: true }
+    let w = scene(s, 640.0, 480.0)
+    open_dialog(mut w, mut s)
+    w.input_with(mut s, .Key { key: .Escape }, draw, on)
+    refresh(mut w, s)
+    assert !s.open
+}
+
+test "tall content stays inside a small window and scrolls" {
+    let s = State { lines: 60 }
+    let w = scene(s, 260.0, 240.0)
+    open_dialog(mut w, mut s)
+    let .Some(p) = w.rect_of(panel()) else { assert false; return }
+    let .Some(c) = w.rect_of(close_button()) else { assert false; return }
+    assert p.x >= 0.0 && p.x + p.w <= 260.0
+    assert p.y >= 0.0 && p.y + p.h <= 240.0
+    assert c.y + c.h <= 240.0
+    let .Some(body) = w.rect_of(panel().child("body")) else { assert false; return }
+    w.input_with(mut s, .Wheel { x: body.x + 10.0, y: body.y + 10.0, dy: 40.0 }, draw, on)
+    assert w.scroll_of(panel().child("body")) > 0.0
+}
