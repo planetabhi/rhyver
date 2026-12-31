@@ -1,0 +1,59 @@
+namespace rhyver
+
+priv const TRACK_W: f32 = 36.0
+priv const TRACK_H: f32 = 20.0
+priv const THUMB: f32 = 16.0
+
+@derive(Copy)
+pub struct SwitchOpts {
+    pub disabled: bool = false
+}
+
+/// The focus id of a switch declared as `key` inside `parent`.
+pub fn switch_id(parent: ui.Id, key: str) -> ui.Id { parent.child(key) }
+
+/// The whole row, label included, is the hit target; `msg` asks the app to flip `checked`.
+pub fn switch<Msg>(
+    mut v: ui.View<Msg>,
+    key: str,
+    t: rhyver.Theme,
+    label: str,
+    checked: bool,
+    move msg: Msg,
+    opts: rhyver.SwitchOpts,
+) {
+    let id = v.scope_id().child(key)
+    let row_st = v.style(ui.Style {
+        focus_for: id
+        radius: t.radius
+        opacity: opacity_for(opts.disabled)
+    })
+    v.row(key, ui.Box { style: row_st, min_h: t.control_h, gap: t.space, align: .Center }) { mut v =>
+        let track_st = v.style(ui.Style {
+            corners: .Capsule
+            bg: .Some(if checked { t.accent } else { t.border })
+            pad: ui.Insets.all((TRACK_H - THUMB) * 0.5)
+        })
+        let track = ui.Box {
+            style: track_st
+            w: .Fixed { pt: TRACK_W }
+            h: .Fixed { pt: TRACK_H }
+            justify: if checked { .End } else { .Start }
+        }
+        v.row("track", track) { mut v =>
+            let thumb_st = v.style(ui.Style { corners: .Capsule, bg: .Some(t.on_accent) })
+            v.rect("thumb", ui.Box { style: thumb_st, w: .Fixed { pt: THUMB }, h: .Fixed { pt: THUMB } })
+        }
+        v.decorative()
+        let label_st = v.style(ui.Style {
+            font: ui.Font.sized(t.text_pt, ui.FACE_REGULAR)
+            color: .Some(t.text)
+        })
+        v.text("label", label, label_st)
+        v.decorative()
+    }
+    v.on_click(move msg)
+    v.describe_label(label)
+    v.describe_switch(checked)
+    if opts.disabled { v.describe(ui.DISABLED, "") }
+}

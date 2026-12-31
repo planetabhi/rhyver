@@ -1,0 +1,61 @@
+namespace rhyver
+
+/// Design tokens.
+pub struct Theme {
+    pub bg: ui.Color
+    pub surface: ui.Color
+    pub border: ui.Color
+    pub text: ui.Color
+    pub muted: ui.Color
+    pub accent: ui.Color
+    pub on_accent: ui.Color
+    pub danger: ui.Color
+    pub on_danger: ui.Color
+    pub scrim: ui.Color
+    pub space: f32 = 8.0
+    pub radius: f32 = 6.0
+    pub control_h: f32 = 32.0
+    pub text_pt: f32 = 13.0
+    pub title_pt: f32 = 17.0
+}
+
+pub fn Theme.dark() -> rhyver.Theme {
+    rhyver.Theme {
+        bg: ui.Color.from_rgb(0x0f1216, 1.0)
+        surface: ui.Color.from_rgb(0x1d2126, 1.0)
+        border: ui.Color.from_rgb(0x6b7380, 1.0)
+        text: ui.Color.from_rgb(0xdee2e7, 1.0)
+        muted: ui.Color.from_rgb(0x9a9fa6, 1.0)
+        accent: ui.Color.from_rgb(0x2563eb, 1.0)
+        on_accent: ui.Color.from_rgb(0xffffff, 1.0)
+        danger: ui.Color.from_rgb(0xf87171, 1.0)
+        on_danger: ui.Color.from_rgb(0x0f1216, 1.0)
+        scrim: ui.Color.from_rgb(0x000000, 0.56)
+    }
+}
+
+pub fn Theme.light() -> rhyver.Theme {
+    rhyver.Theme {
+        bg: ui.Color.from_rgb(0xffffff, 1.0)
+        surface: ui.Color.from_rgb(0xf4f7fb, 1.0)
+        border: ui.Color.from_rgb(0x7b8390, 1.0)
+        text: ui.Color.from_rgb(0x1e2227, 1.0)
+        muted: ui.Color.from_rgb(0x4e5359, 1.0)
+        accent: ui.Color.from_rgb(0x1d4ed8, 1.0)
+        on_accent: ui.Color.from_rgb(0xffffff, 1.0)
+        danger: ui.Color.from_rgb(0xb91c1c, 1.0)
+        on_danger: ui.Color.from_rgb(0xffffff, 1.0)
+        scrim: ui.Color.from_rgb(0x000000, 0.36)
+    }
+}
+
+priv const DISABLED_OPACITY: f32 = 0.45
+
+priv fn opacity_for(disabled: bool) -> f32 {
+    if disabled { DISABLED_OPACITY } else { 1.0 }
+}
+
+/// `(hover, pressed)` fills, mixed away from the label color to keep its contrast.
+priv fn state_fills(base: ui.Color, toward: ui.Color) -> (ui.Color, ui.Color) {
+    (ui.Color.over_srgb(base, toward, 0.10), ui.Color.over_srgb(base, toward, 0.18))
+}

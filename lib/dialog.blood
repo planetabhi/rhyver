@@ -1,0 +1,60 @@
+namespace rhyver
+
+priv const DIALOG_W: f32 = 420.0
+priv const DIALOG_MARGIN: f32 = 16.0
+
+/// The close button of a dialog declared as `key` inside `parent`; focus it when opening.
+pub fn dialog_close_id(parent: ui.Id, key: str) -> ui.Id {
+    parent.child(key).child("center").child("panel").child("footer").child("close")
+}
+
+/// A modal dialog. Declare it last inside a root `v.stack` so it covers the window.
+/// On open and close, the app moves focus with `cmds.focus`.
+pub fn dialog<Msg: std.Clone>(
+    mut v: ui.View<Msg>,
+    key: str,
+    t: rhyver.Theme,
+    title: str,
+    open: bool,
+    move on_close: Msg,
+    body: |mut ui.View<Msg>| -> (),
+) {
+    if !open {
+        let _ = move on_close
+        return
+    }
+    let vw = v.width()
+    let vh = v.height()
+    let width = std.f32.max(0.0, std.f32.min(DIALOG_W, vw - DIALOG_MARGIN * 2.0))
+    let chrome = DIALOG_MARGIN * 2.0 + t.space * 7.0 + t.title_pt * 1.5 + t.control_h
+    let body_max = std.f32.max(t.control_h, vh - chrome)
+    let scrim_st = v.style(ui.Style { overlay: true, blocks_input: true, bg: .Some(t.scrim) })
+    v.stack(key, ui.Box { style: scrim_st, w: .Fill, h: .Fill }) { mut v =>
+        v.key(.Escape, ui.Mods {}, on_close.clone())
+        v.col("center", ui.Box { h: .Fill, align: .Center, justify: .Center }) { mut v =>
+            let panel_st = v.style(ui.Style {
+                bg: .Some(t.surface)
+                border_w: 1.0
+                border: .Some(t.border)
+                radius: t.radius * 1.5
+                pad: ui.Insets.all(t.space * 2.0)
+            })
+            let panel = ui.Box { style: panel_st, w: .Fixed { pt: width }, gap: t.space * 1.5 }
+            v.col("panel", panel) { mut v =>
+                v.describe_dialog()
+                v.describe_label(title)
+                v.describe_pane_title(title)
+                let title_st = v.style(ui.Style {
+                    font: ui.Font.sized(t.title_pt, ui.FACE_SEMIBOLD)
+                    color: .Some(t.text)
+                })
+                v.text("title", title, title_st)
+                v.describe_heading()
+                v.scroll("body", ui.Box { h: .Hug, max_h: body_max, gap: t.space }, body)
+                v.row("footer", ui.Box { justify: .End }) { mut v =>
+                    button(mut v, "close", t, "Close", move on_close, .{})
+                }
+            }
+        }
+    }
+}

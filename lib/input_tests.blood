@@ -1,0 +1,107 @@
+namespace rhyver.input_tests
+
+priv enum Msg { Name { text: str } }
+
+priv struct State {
+    name: str = ""
+    error: str = ""
+    upper_only: bool = false
+    disabled: bool = false
+    read_only: bool = false
+}
+
+priv fn draw(s: State, mut v: ui.View<Msg>) {
+    let t = rhyver.Theme.dark()
+    v.col("root", ui.Box { gap: 8.0 }) { mut v =>
+        let opts = rhyver.InputOpts { disabled: s.disabled, read_only: s.read_only }
+        rhyver.input(mut v, "name", t, "Name", s.name, s.error, |move text| Msg.Name { text }, opts)
+    }
+}
+
+priv fn on(mut s: State, move msg: Msg, move cmds: ui.Cmds<Msg>) -> ui.Cmds<Msg> {
+    match move msg {
+        .Name { text } => {
+            if !s.upper_only || text == "A" { s.name = move text }
+        }
+    }
+    move cmds
+}
+
+priv fn id() -> ui.Id { rhyver.input_id(ui.key("root"), "name") }
+
+priv fn open(s: State) -> ui.Scene<Msg> {
+    let w = ui.Scene.open<Msg>(64, 320.0, 200.0)
+    let sh = ui.FakeShell {}
+    let _ = w.step_with(s, mut sh, ui.OutlineText {}, draw)
+    w
+}
+
+priv fn refresh(mut w: ui.Scene<Msg>, s: State) {
+    let sh = ui.FakeShell {}
+    let _ = w.step_with(s, mut sh, ui.OutlineText {}, draw)
+}
+
+test "typing updates the app value" {
+    let s = State {}
+    let w = open(s)
+    w.input_with(mut s, .Focus { id: id() }, draw, on)
+    w.input_with(mut s, .Commit { text: "a" }, draw, on)
+    w.input_with(mut s, .Commit { text: "b" }, draw, on)
+    assert s.name == "ab"
+}
+
+test "a value the app rejects does not stick" {
+    let s = State { upper_only: true }
+    let w = open(s)
+    w.input_with(mut s, .Focus { id: id() }, draw, on)
+    w.input_with(mut s, .Commit { text: "A" }, draw, on)
+    w.input_with(mut s, .Commit { text: "b" }, draw, on)
+    refresh(mut w, s)
+    assert s.name == "A"
+    assert w.a11y.speak(id()) == "Name, text field, A"
+}
+
+test "multi-line paste becomes one line" {
+    let s = State {}
+    let w = open(s)
+    w.input_with(mut s, .Focus { id: id() }, draw, on)
+    w.input_with(mut s, .Commit { text: "a\nb\r\nc" }, draw, on)
+    assert s.name == "a b c"
+}
+
+test "a disabled field ignores typing" {
+    let s = State { name: "x", disabled: true }
+    let w = open(s)
+    w.input_with(mut s, .Focus { id: id() }, draw, on)
+    w.input_with(mut s, .Commit { text: "y" }, draw, on)
+    assert s.name == "x"
+    assert w.a11y.speak(id()) == "Name, text field, x, dimmed"
+}
+
+test "a read-only field ignores typing" {
+    let s = State { name: "x", read_only: true }
+    let w = open(s)
+    w.input_with(mut s, .Focus { id: id() }, draw, on)
+    w.input_with(mut s, .Commit { text: "y" }, draw, on)
+    w.input_with(mut s, .Key { key: .Backspace }, draw, on)
+    assert s.name == "x"
+    assert w.a11y.speak(id()) == "Name, text field, x, read-only"
+}
+
+test "keyboard focus draws a ring on the field" {
+    let s = State {}
+    let w = open(s)
+    w.input_with(mut s, .Key { key: .Tab }, draw, on)
+    assert w.focused() == id()
+    refresh(mut w, s)
+    let .Some(node) = w.slab.v.decl.find(id()) else { assert false; return }
+    assert w.slab.shown.focus_anchor == node
+}
+
+test "the error message is shown and announced" {
+    let s = State { error: "Enter a name" }
+    let w = open(s)
+    let error_id = ui.key("root").child("name").child("error")
+    assert w.rect_of(error_id) is .Some(_)
+    assert w.a11y.node(error_id) is .Some(_)
+}

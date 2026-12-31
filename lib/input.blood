@@ -1,0 +1,62 @@
+namespace rhyver
+
+@derive(Copy)
+pub struct InputOpts {
+    pub disabled: bool = false
+    pub read_only: bool = false
+}
+
+/// The focus id of an input declared as `key` inside `parent`.
+pub fn input_id(parent: ui.Id, key: str) -> ui.Id { parent.child(key).child("control") }
+
+/// A labelled single-line field. The app owns `value`; an empty `error` shows none.
+pub fn input<Msg>(
+    mut v: ui.View<Msg>,
+    key: str,
+    t: rhyver.Theme,
+    label: str,
+    value: str,
+    error: str,
+    send: |move str| -> Msg,
+    opts: rhyver.InputOpts,
+) {
+    v.col(key, ui.Box { h: .Hug, gap: t.space * 0.5 }) { mut v =>
+        let label_st = v.style(ui.Style {
+            font: ui.Font.sized(t.text_pt, ui.FACE_MEDIUM)
+            color: .Some(t.text)
+            opacity: opacity_for(opts.disabled)
+        })
+        v.text("label", label, label_st)
+        // The field already carries the label for screen readers.
+        v.decorative()
+        let id = v.scope_id().child("control")
+        let field_st = v.style(ui.Style {
+            focus_for: id
+            font: ui.Font.sized(t.text_pt, ui.FACE_REGULAR)
+            pad: ui.Insets.xy(t.space, t.space * 0.75)
+            radius: t.radius
+            border_w: 1.0
+            border: .Some(if error.len() > 0 { t.danger } else { t.border })
+            bg: .Some(if opts.read_only { t.surface } else { t.bg })
+            color: .Some(t.text)
+            opacity: opacity_for(opts.disabled)
+        })
+        let spec = ui.FieldSpec { h: .Fixed { pt: t.control_h }, style: field_st }
+        // An empty field label stops `ui` repeating it as placeholder text.
+        v.field("control", "", value, spec, send)
+        v.describe_label(label)
+        if opts.disabled {
+            v.describe(ui.DISABLED, "")
+        } else if opts.read_only {
+            v.describe(ui.READ_ONLY, "")
+        }
+        if error.len() > 0 {
+            let error_st = v.style(ui.Style {
+                font: ui.Font.sized(t.text_pt, ui.FACE_REGULAR)
+                color: .Some(t.danger)
+            })
+            v.text("error", error, error_st)
+            v.describe_live_polite()
+        }
+    }
+}

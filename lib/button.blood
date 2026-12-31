@@ -1,0 +1,56 @@
+namespace rhyver
+
+@derive(Eq, Show, Copy)
+pub enum ButtonKind { Primary, Secondary, Danger }
+
+@derive(Copy)
+pub struct ButtonOpts {
+    pub kind: rhyver.ButtonKind = .Secondary
+    pub disabled: bool = false
+    pub fill: bool = false
+}
+
+/// The focus id of a button declared as `key` inside `parent`.
+pub fn button_id(parent: ui.Id, key: str) -> ui.Id { parent.child(key) }
+
+pub fn button<Msg>(
+    mut v: ui.View<Msg>,
+    key: str,
+    t: rhyver.Theme,
+    label: str,
+    move msg: Msg,
+    opts: rhyver.ButtonOpts,
+) {
+    let (bg, fg, toward) = match opts.kind {
+        .Primary => (t.accent, t.on_accent, ui.Color.from_rgb(0x000000, 1.0))
+        .Secondary => (t.surface, t.text, t.text)
+        .Danger => (t.danger, t.on_danger, t.text)
+    }
+    let border_w: f32 = if opts.kind == .Secondary { 1.0 } else { 0.0 }
+    let (hover, pressed) = state_fills(bg, toward)
+    let id = v.scope_id().child(key)
+    let style = v.style(ui.Style {
+        focus_for: id
+        pad: ui.Insets.xy(t.space * 1.5, t.space * 0.75)
+        radius: t.radius
+        border_w
+        border: .Some(t.border)
+        bg: .Some(bg)
+        hover_bg: .Some(if opts.disabled { bg } else { hover })
+        pressed_bg: .Some(if opts.disabled { bg } else { pressed })
+        opacity: opacity_for(opts.disabled)
+    })
+    let w: ui.Sizing = if opts.fill { .Fill } else { .Hug }
+    // A row, because `ui`'s own button label does not wrap.
+    v.row(key, ui.Box { style, w, min_h: t.control_h, align: .Center, justify: .Center }) { mut v =>
+        let label_st = v.style(ui.Style {
+            font: ui.Font.aligned(t.text_pt, ui.FACE_MEDIUM, .Center)
+            color: .Some(fg)
+        })
+        v.text("label", label, label_st)
+        v.decorative()
+    }
+    v.on_click(move msg)
+    v.describe_label(label)
+    if opts.disabled { v.describe(ui.DISABLED, "") }
+}

@@ -1,0 +1,104 @@
+namespace rhyver.switch_tests
+
+@derive(Eq, Show, Copy)
+priv enum Msg { Notify, Locked }
+
+@derive(Copy)
+priv struct State { notify: bool = false, locked: bool = false }
+
+priv fn draw(s: State, mut v: ui.View<Msg>) {
+    let t = rhyver.Theme.dark()
+    v.col("root", ui.Box { gap: 8.0 }) { mut v =>
+        rhyver.switch(mut v, "notify", t, "Notify", s.notify, .Notify, .{})
+        rhyver.switch(mut v, "locked", t, "Locked", s.locked, .Locked, .{ disabled: true })
+    }
+}
+
+priv fn on(mut s: State, move msg: Msg, move cmds: ui.Cmds<Msg>) -> ui.Cmds<Msg> {
+    match msg {
+        .Notify => s.notify = !s.notify
+        .Locked => s.locked = !s.locked
+    }
+    move cmds
+}
+
+priv fn id(key: str) -> ui.Id { rhyver.switch_id(ui.key("root"), key) }
+
+priv fn open(s: State) -> ui.Scene<Msg> {
+    let w = ui.Scene.open<Msg>(64, 320.0, 200.0)
+    let sh = ui.FakeShell {}
+    let _ = w.step_with(s, mut sh, ui.OutlineText {}, draw)
+    w
+}
+
+priv fn click(mut w: ui.Scene<Msg>, mut s: State, x: f32, y: f32) {
+    w.input_with(mut s, .Down { x, y }, draw, on)
+    w.input_with(mut s, .Up { x, y }, draw, on)
+}
+
+test "clicking the label or the track toggles" {
+    let s = State {}
+    let w = open(s)
+    let .Some(r) = w.rect_of(id("notify")) else { assert false; return }
+    click(mut w, mut s, r.x + r.w - 4.0, r.y + r.h * 0.5)
+    assert s.notify
+    click(mut w, mut s, r.x + 8.0, r.y + r.h * 0.5)
+    assert !s.notify
+}
+
+test "fast repeated toggles stay in step" {
+    let s = State {}
+    let w = open(s)
+    w.input_with(mut s, .Focus { id: id("notify") }, draw, on)
+    for _i in 0..25u64 {
+        w.input_with(mut s, .Key { key: .Space }, draw, on)
+    }
+    assert s.notify
+}
+
+test "screen readers hear the state" {
+    let off = open(State {})
+    assert off.a11y.speak(id("notify")) == "Notify, switch"
+    let checked = open(State { notify: true })
+    assert checked.a11y.speak(id("notify")) == "Notify, switch, checked"
+}
+
+test "keyboard focus draws a ring on the switch" {
+    let s = State {}
+    let w = open(s)
+    w.input_with(mut s, .Key { key: .Tab }, draw, on)
+    assert w.focused() == id("notify")
+    let sh = ui.FakeShell {}
+    let _ = w.step_with(s, mut sh, ui.OutlineText {}, draw)
+    let .Some(node) = w.slab.v.decl.find(id("notify")) else { assert false; return }
+    assert w.slab.shown.focus_anchor == node
+}
+
+priv fn rtl_draw(_s: State, mut v: ui.View<Msg>) {
+    let rtl = v.style(ui.Style { direction: .RightToLeft })
+    v.col("root", ui.Box { style: rtl }) { mut v =>
+        rhyver.switch(mut v, "notify", rhyver.Theme.dark(), "Notify", true, .Notify, .{})
+    }
+}
+
+test "right-to-left mirrors the switch" {
+    let w = ui.Scene.open<Msg>(64, 320.0, 200.0)
+    let sh = ui.FakeShell {}
+    let _ = w.step_with(State {}, mut sh, ui.OutlineText {}, rtl_draw)
+    let row = id("notify")
+    let .Some(track) = w.rect_of(row.child("track")) else { assert false; return }
+    let .Some(label) = w.rect_of(row.child("label")) else { assert false; return }
+    let .Some(thumb) = w.rect_of(row.child("track").child("thumb")) else { assert false; return }
+    assert label.x < track.x
+    assert thumb.x + thumb.w * 0.5 < track.x + track.w * 0.5
+}
+
+test "a disabled switch does not toggle" {
+    let s = State {}
+    let w = open(s)
+    let .Some(r) = w.rect_of(id("locked")) else { assert false; return }
+    click(mut w, mut s, r.x + 8.0, r.y + r.h * 0.5)
+    w.input_with(mut s, .Activate { id: id("locked") }, draw, on)
+    assert !s.locked
+    assert w.a11y.speak(id("locked")) == "Locked, switch, dimmed"
+}
