@@ -1,8 +1,5 @@
 namespace rhyver
 
-priv const DIALOG_W: f32 = 420.0
-priv const DIALOG_MARGIN: f32 = 16.0
-
 /// The close button of a dialog declared as `key` inside `parent`; focus it when opening.
 pub fn dialog_close_id(parent: ui.Id, key: str) -> ui.Id {
     parent.child(key).child("center").child("panel").child("footer").child("close")
@@ -25,32 +22,37 @@ pub fn dialog<Msg: std.Clone>(
     }
     let vw = v.width()
     let vh = v.height()
-    let width = std.f32.max(0.0, std.f32.min(DIALOG_W, vw - DIALOG_MARGIN * 2.0))
-    let chrome = DIALOG_MARGIN * 2.0 + t.space * 7.0 + t.title_pt * 1.5 + t.control_h
-    let body_max = std.f32.max(t.control_h, vh - chrome)
-    let scrim_st = v.style(ui.Style { overlay: true, blocks_input: true, bg: .Some(t.scrim) })
+    let margin = t.dialog.margin
+    let control_h = t.control.md.height
+    let width = std.f32.max(0.0, std.f32.min(t.dialog.width, vw - margin * 2.0))
+    let chrome = margin * 2.0 + t.space(14.0) + t.text.title.size * 1.5 + control_h
+    let body_max = std.f32.max(control_h, vh - chrome)
+    let scrim_st = v.style(ui.Style { overlay: true, blocks_input: true, bg: .Some(t.color.surface.scrim) })
     v.stack(key, ui.Box { style: scrim_st, w: .Fill, h: .Fill }) { mut v =>
         v.key(.Escape, ui.Mods {}, on_close.clone())
         v.col("center", ui.Box { h: .Fill, align: .Center, justify: .Center }) { mut v =>
             let panel_st = v.style(ui.Style {
-                bg: .Some(t.surface)
-                border_w: 1.0
-                border: .Some(t.border)
-                radius: t.radius * 1.5
-                pad: ui.Insets.all(t.space * 2.0)
+                bg: .Some(t.color.surface.primary)
+                border_w: t.border.thin
+                border: .Some(t.color.border.primary)
+                radius: t.dialog.radius ?? t.radius.lg
+                pad: ui.Insets.all(t.space(4.0))
+                shadow_blur: t.elevation.dialog.blur
+                shadow_dy: t.elevation.dialog.dy
+                shadow_alpha: t.elevation.dialog.alpha
             })
-            let panel = ui.Box { style: panel_st, w: .Fixed { pt: width }, gap: t.space * 1.5 }
+            let panel = ui.Box { style: panel_st, w: .Fixed { pt: width }, gap: t.space(3.0) }
             v.col("panel", panel) { mut v =>
                 v.describe_dialog()
                 v.describe_label(title)
                 v.describe_pane_title(title)
                 let title_st = v.style(ui.Style {
-                    font: ui.Font.sized(t.title_pt, ui.FACE_SEMIBOLD)
-                    color: .Some(t.text)
+                    font: t.text.title.font()
+                    color: .Some(t.color.foreground.primary)
                 })
                 v.text("title", title, title_st)
                 v.describe_heading()
-                v.scroll("body", ui.Box { h: .Hug, max_h: body_max, gap: t.space }, body)
+                v.scroll("body", ui.Box { h: .Hug, max_h: body_max, gap: t.space(2.0) }, body)
                 v.row("footer", ui.Box { justify: .End }) { mut v =>
                     button(mut v, "close", t, "Close", move on_close, .{})
                 }

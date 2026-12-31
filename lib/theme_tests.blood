@@ -1,20 +1,6 @@
 namespace rhyver.theme_tests
 
-priv fn contrast(a: ui.Color, b: ui.Color) -> f64 {
-    color.contrast_ratio(color.Rgb.new(a.r, a.g, a.b), color.Rgb.new(b.r, b.g, b.b))
-}
-
-test "text and control borders meet WCAG contrast in both themes" {
-    for t in [rhyver.Theme.dark(), rhyver.Theme.light()] {
-        assert contrast(t.text, t.bg) >= 4.5
-        assert contrast(t.text, t.surface) >= 4.5
-        assert contrast(t.muted, t.bg) >= 4.5
-        assert contrast(t.on_accent, t.accent) >= 4.5
-        assert contrast(t.on_danger, t.danger) >= 4.5
-        assert contrast(t.danger, t.bg) >= 4.5
-        assert contrast(t.border, t.bg) >= 3.0
-    }
-}
+priv fn near(a: f32, b: f32) -> bool { std.f32.abs(a - b) < 0.01 }
 
 priv enum Msg { Press, Name { text: str } }
 
@@ -23,14 +9,99 @@ priv struct State {
     light: bool = false
 }
 
+priv fn theme(s: State) -> rhyver.Theme { if s.light { rhyver.Theme.light() } else { rhyver.Theme.dark() } }
+
 priv fn draw(s: State, mut v: ui.View<Msg>) {
-    let t = if s.light { rhyver.Theme.light() } else { rhyver.Theme.dark() }
+    let t = theme(s)
     v.col("root", ui.Box { gap: 8.0 }) { mut v =>
         rhyver.button(mut v, "a", t, "Enregistrer les préférences 保存 حفظ", .Press, .{ fill: true })
-        rhyver.button(mut v, "b", t, "Save", .Press, .{ kind: .Danger })
+        rhyver.button(mut v, "b", t, "Save", .Press, .{ variant: .Solid, tone: .Critical })
         rhyver.input(mut v, "name", t, "Nom complet ✓", "Zoë", "Requis", |move text| Msg.Name { text }, .{})
         rhyver.switch(mut v, "s", t, "الإشعارات", true, .Press, .{})
     }
+}
+
+test "both built-in themes meet WCAG contrast" {
+    assert rhyver.Theme.dark().contrast_failures().len() == 0
+    assert rhyver.Theme.light().contrast_failures().len() == 0
+}
+
+test "a low-contrast override is reported by name" {
+    let base = rhyver.Theme.dark()
+    let foreground = rhyver.Foreground { faint: base.color.surface.page, ..base.color.foreground }
+    let colors = rhyver.Colors { foreground: move foreground, ..base.color }
+    let t = rhyver.Theme { color: move colors, ..base }
+    let failures = t.contrast_failures()
+    assert failures.len() == 2
+    assert failures[0] == "foreground.faint"
+}
+
+test "brand themes stay readable for light and dark brand colors" {
+    for rgb in [0xfacc15u32, 0x6d28d9u32, 0x10b981u32, 0x111827u32] {
+        let main = ui.Color.from_rgb(rgb, 1.0)
+        assert rhyver.Theme.dark().with_brand(main).contrast_failures().len() == 0
+        assert rhyver.Theme.light().with_brand(main).contrast_failures().len() == 0
+    }
+}
+
+test "a brand color fills actions and tints focus where it is visible" {
+    let brand = ui.Color.from_rgb(0x6d28d9, 1.0)
+    let t = rhyver.Theme.light().with_brand(brand)
+    assert t.paint(.Solid, .Action).bg == brand
+    assert t.color.focus == brand
+    let pale = ui.Color.from_rgb(0xfacc15, 1.0)
+    let p = rhyver.Theme.light().with_brand(pale)
+    assert p.color.focus == rhyver.Theme.light().color.focus
+    assert p.color.foreground.action == rhyver.Theme.light().color.foreground.action
+}
+
+test "one component token overrides without copying a theme" {
+    let base = rhyver.Theme.dark()
+    let t = rhyver.Theme { button: rhyver.ButtonTokens { radius: .Some(16.0) }, ..base }
+    assert near(t.button.radius ?? t.radius.md, 16.0)
+    assert near(t.radius.md, 6.0)
+    assert near(t.space(2.0), 8.0)
+}
+
+test "css exports semantic variables and drops unsafe font names" {
+    let css = rhyver.Theme.light().css()
+    assert css.contains("color-scheme:light;")
+    assert css.contains("--rh-color-foreground-primary:rgb(30 34 39 / 1")
+    assert !css.contains("--rh-font")
+    let base = rhyver.Theme.dark()
+    let named = rhyver.Theme { font: "IBM Plex Sans", ..base }
+    assert named.css().contains("--rh-font:'IBM Plex Sans';")
+    let other = rhyver.Theme.dark()
+    let hostile = rhyver.Theme { font: "x';}body{display:none", ..other }
+    assert !hostile.css().contains("display")
+}
+
+priv fn ring_colors(s: State, t: rhyver.Theme) -> (bool, bool) {
+    let w = ui.Scene.open<Msg>(128, 320.0, 320.0)
+    let sh = ui.Window.headless(if s.light { .Light } else { .Dark })
+    let _ = w.step_with(s, mut sh, ui.OutlineText {}, draw)
+    let typed = s
+    w.input_with(mut typed, .Key { key: .Tab }, draw, |mut _s, move _m, move cmds| cmds)
+    let _ = w.step_with(s, mut sh, ui.OutlineText {}, draw)
+    let n = sh.core.fb.quads.len()
+    let before: Vec<simd<f16, 4>> = []
+    for i in 0..n { before.push(sh.core.fb.quads[i].second_ink) }
+    t.paint_focus(mut sh.core.fb.quads[0u64..n])
+    let changed: u64 = 0
+    for i in 0..n {
+        let a = std.simd.f16x4.to_array(before[i])
+        let b = std.simd.f16x4.to_array(sh.core.fb.quads[i].second_ink)
+        if a[0u64] != b[0u64] || a[2u64] != b[2u64] { changed += 1 }
+    }
+    (changed == 1, changed == 0)
+}
+
+test "the focus ring takes the theme's focus color" {
+    let brand = ui.Color.from_rgb(0x6d28d9, 1.0)
+    let (one, _) = ring_colors(State { light: true }, rhyver.Theme.light().with_brand(brand))
+    assert one
+    let (one_dark, _) = ring_colors(State {}, rhyver.Theme.dark().with_brand(ui.Color.from_rgb(0x10b981, 1.0)))
+    assert one_dark
 }
 
 test "switching theme at runtime keeps focus" {

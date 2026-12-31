@@ -26,8 +26,18 @@ pub fn step_surface(
 ) -> u32 {
     let .Some(host) = std.hot.try_box_take<Host>(handle) else { return 0u32 }
     defer { std.hot.box_put<Host>(handle, move host) }
+    // `ui` has no API for this yet; it colors unstyled text and borders to match the theme.
+    host.surface.shell.core.theme = if theme(host.state).mode == .Light { .Light } else { .Dark }
     let h = host.surface.step_with(mut host.state, now_ns, kind, mods, a, b, draw, on)
     ui.web.write_header(h, mut header)
+}
+
+/// The theme as CSS variables, read by `theme.js`.
+@export("read_theme_css")
+pub fn read_theme_css(handle: u64, mut out: [u8]) -> u32 {
+    let .Some(host) = std.hot.try_box_take<Host>(handle) else { return 0u32 }
+    defer { std.hot.box_put<Host>(handle, move host) }
+    theme(host.state).write_css(mut out)
 }
 
 @export("edit_surface")
@@ -52,7 +62,9 @@ pub fn read_surface_quads(handle: u64, mut out: [ui.engine.QuadInst]) -> u32 {
     let .Some(host) = std.hot.try_box_take<Host>(handle) else { return 0u32 }
     defer { std.hot.box_put<Host>(handle, move host) }
     let len = out.len()
-    host.surface.copy_quads(mut out[0u64..len])
+    let n = host.surface.copy_quads(mut out[0u64..len])
+    if n.to_u64() <= len { theme(host.state).paint_focus(mut out[0u64..n.to_u64()]) }
+    n
 }
 
 @export("read_surface_tris")

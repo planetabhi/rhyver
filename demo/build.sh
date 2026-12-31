@@ -32,4 +32,23 @@ for f in abi.js trap.js host.js window.js render.js editor.js; do
 done
 cp "$src/pkg/ui/linux/shaders.wgsl.inc" "$out/ui.wgsl"
 cp "$here/index.html" "$out/index.html"
+cp "$root/lib/web/theme.js" "$out/theme.js"
+
+# `ui.web` has no theme API, so hook the copied host: CSS variables and the font family.
+hook() {
+    awk -v from="$2" -v to="$3" -v import="$4" '
+        BEGIN { print import }
+        { i = index($0, from) }
+        i { $0 = substr($0, 1, i - 1) to substr($0, i + length(from)); n++ }
+        { print }
+        END { exit n != 1 }
+    ' "$out/$1" > "$out/$1.tmp" || { echo "build: $1 changed; update the theme hook in build.sh" >&2; exit 1; }
+    mv "$out/$1.tmp" "$out/$1"
+}
+frame="if (!ok) throw Error('Surface rejected frame')"
+hook window.js "$frame" \
+    "$frame; if (syncTheme(e, handle)) callExport(() => e.step_surface(handle, nowNs, 0, 0, 0, 0, headerPtr, HEADER_WORDS))" \
+    "import { syncTheme } from './theme.js'"
+font="(FACES[face] ?? FACES[0])"
+hook render.js "ink.font = $font" "ink.font = themedFont$font" "import { themedFont } from './theme.js'"
 echo "serve with: node $here/serve.mjs"

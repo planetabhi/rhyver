@@ -1,0 +1,147 @@
+namespace rhyver.palette
+
+// Primitives: <HUE>_<shade>. `priv` hides them from component files.
+priv const WHITE: ui.Color = ui.Color.from_rgb(0xffffff, 1.0)
+priv const BLACK: ui.Color = ui.Color.from_rgb(0x000000, 1.0)
+priv const NEUTRAL_100: ui.Color = ui.Color.from_rgb(0xf4f7fb, 1.0)
+priv const NEUTRAL_200: ui.Color = ui.Color.from_rgb(0xdee2e7, 1.0)
+priv const NEUTRAL_400: ui.Color = ui.Color.from_rgb(0x9a9fa6, 1.0)
+priv const NEUTRAL_500: ui.Color = ui.Color.from_rgb(0x7b8390, 1.0)
+priv const NEUTRAL_550: ui.Color = ui.Color.from_rgb(0x6b7380, 1.0)
+priv const NEUTRAL_700: ui.Color = ui.Color.from_rgb(0x4e5359, 1.0)
+priv const NEUTRAL_800: ui.Color = ui.Color.from_rgb(0x1e2227, 1.0)
+priv const NEUTRAL_850: ui.Color = ui.Color.from_rgb(0x1d2126, 1.0)
+priv const NEUTRAL_900: ui.Color = ui.Color.from_rgb(0x0f1216, 1.0)
+priv const BLUE_300: ui.Color = ui.Color.from_rgb(0x93c5fd, 1.0)
+priv const BLUE_600: ui.Color = ui.Color.from_rgb(0x2563eb, 1.0)
+priv const BLUE_700: ui.Color = ui.Color.from_rgb(0x1d4ed8, 1.0)
+priv const BLUE_800: ui.Color = ui.Color.from_rgb(0x1e40af, 1.0)
+priv const RED_300: ui.Color = ui.Color.from_rgb(0xfca5a5, 1.0)
+priv const RED_400: ui.Color = ui.Color.from_rgb(0xf87171, 1.0)
+priv const RED_700: ui.Color = ui.Color.from_rgb(0xb91c1c, 1.0)
+priv const RED_800: ui.Color = ui.Color.from_rgb(0x991b1b, 1.0)
+priv const GREEN_300: ui.Color = ui.Color.from_rgb(0x86efac, 1.0)
+priv const GREEN_400: ui.Color = ui.Color.from_rgb(0x4ade80, 1.0)
+priv const GREEN_700: ui.Color = ui.Color.from_rgb(0x15803d, 1.0)
+priv const GREEN_800: ui.Color = ui.Color.from_rgb(0x166534, 1.0)
+priv const AMBER_300: ui.Color = ui.Color.from_rgb(0xfcd34d, 1.0)
+priv const AMBER_400: ui.Color = ui.Color.from_rgb(0xfbbf24, 1.0)
+priv const AMBER_800: ui.Color = ui.Color.from_rgb(0x92400e, 1.0)
+
+priv const HOVER: f32 = 0.10
+priv const ACTIVE: f32 = 0.18
+
+priv const DARK: rhyver.Theme = rhyver.Theme {
+    mode: .Dark
+    color: rhyver.Colors {
+        foreground: rhyver.Foreground {
+            primary: NEUTRAL_200
+            faint: NEUTRAL_400
+            action: BLUE_300
+            critical: RED_300
+            success: GREEN_300
+            warning: AMBER_300
+            on_neutral: NEUTRAL_900
+            on_action: WHITE
+            on_critical: NEUTRAL_900
+            on_success: NEUTRAL_900
+            on_warning: NEUTRAL_900
+        }
+        surface: rhyver.Surface {
+            page: NEUTRAL_900
+            primary: NEUTRAL_850
+            field: NEUTRAL_900
+            track: NEUTRAL_550
+            scrim: ui.Color.from_rgb(0x000000, 0.56)
+            interactive: NEUTRAL_850
+            interactive_hover: ui.Color.over_srgb(NEUTRAL_850, NEUTRAL_200, HOVER)
+            interactive_active: ui.Color.over_srgb(NEUTRAL_850, NEUTRAL_200, ACTIVE)
+            neutral: NEUTRAL_400
+            neutral_hover: ui.Color.over_srgb(NEUTRAL_400, NEUTRAL_200, HOVER)
+            neutral_active: ui.Color.over_srgb(NEUTRAL_400, NEUTRAL_200, ACTIVE)
+            action: BLUE_600
+            action_hover: ui.Color.over_srgb(BLUE_600, BLACK, HOVER)
+            action_active: ui.Color.over_srgb(BLUE_600, BLACK, ACTIVE)
+            critical: RED_400
+            critical_hover: ui.Color.over_srgb(RED_400, NEUTRAL_200, HOVER)
+            critical_active: ui.Color.over_srgb(RED_400, NEUTRAL_200, ACTIVE)
+            success: GREEN_400
+            success_hover: ui.Color.over_srgb(GREEN_400, NEUTRAL_200, HOVER)
+            success_active: ui.Color.over_srgb(GREEN_400, NEUTRAL_200, ACTIVE)
+            warning: AMBER_400
+            warning_hover: ui.Color.over_srgb(AMBER_400, NEUTRAL_200, HOVER)
+            warning_active: ui.Color.over_srgb(AMBER_400, NEUTRAL_200, ACTIVE)
+        }
+        border: rhyver.Border {
+            primary: NEUTRAL_550
+            strong: NEUTRAL_550
+            action: BLUE_300
+            critical: RED_400
+            success: GREEN_400
+            warning: AMBER_400
+        }
+        focus: NEUTRAL_200
+    }
+}
+
+priv const LIGHT: rhyver.Theme = rhyver.Theme {
+    mode: .Light
+    color: rhyver.Colors {
+        foreground: rhyver.Foreground {
+            primary: NEUTRAL_800
+            faint: NEUTRAL_700
+            action: BLUE_800
+            critical: RED_800
+            success: GREEN_800
+            warning: AMBER_800
+            on_neutral: WHITE
+            on_action: WHITE
+            on_critical: WHITE
+            on_success: WHITE
+            on_warning: WHITE
+        }
+        surface: rhyver.Surface {
+            page: WHITE
+            primary: NEUTRAL_100
+            field: WHITE
+            track: NEUTRAL_500
+            scrim: ui.Color.from_rgb(0x000000, 0.36)
+            interactive: NEUTRAL_100
+            interactive_hover: ui.Color.over_srgb(NEUTRAL_100, NEUTRAL_800, HOVER)
+            interactive_active: ui.Color.over_srgb(NEUTRAL_100, NEUTRAL_800, ACTIVE)
+            neutral: NEUTRAL_700
+            neutral_hover: ui.Color.over_srgb(NEUTRAL_700, NEUTRAL_800, HOVER)
+            neutral_active: ui.Color.over_srgb(NEUTRAL_700, NEUTRAL_800, ACTIVE)
+            action: BLUE_700
+            action_hover: ui.Color.over_srgb(BLUE_700, BLACK, HOVER)
+            action_active: ui.Color.over_srgb(BLUE_700, BLACK, ACTIVE)
+            critical: RED_700
+            critical_hover: ui.Color.over_srgb(RED_700, NEUTRAL_800, HOVER)
+            critical_active: ui.Color.over_srgb(RED_700, NEUTRAL_800, ACTIVE)
+            success: GREEN_700
+            success_hover: ui.Color.over_srgb(GREEN_700, NEUTRAL_800, HOVER)
+            success_active: ui.Color.over_srgb(GREEN_700, NEUTRAL_800, ACTIVE)
+            warning: AMBER_800
+            warning_hover: ui.Color.over_srgb(AMBER_800, NEUTRAL_800, HOVER)
+            warning_active: ui.Color.over_srgb(AMBER_800, NEUTRAL_800, ACTIVE)
+        }
+        border: rhyver.Border {
+            primary: NEUTRAL_500
+            strong: NEUTRAL_500
+            action: BLUE_700
+            critical: RED_700
+            success: GREEN_700
+            warning: AMBER_800
+        }
+        focus: NEUTRAL_800
+    }
+    elevation: rhyver.Elevation { dialog: rhyver.Shadow { blur: 24.0, dy: 8.0, alpha: 0.16 } }
+}
+
+// Fails `blood check` when a built-in pair loses contrast.
+priv const DARK_OK: bool = rhyver.require_contrast(DARK)
+priv const LIGHT_OK: bool = rhyver.require_contrast(LIGHT)
+
+pub fn rhyver.Theme.dark() -> rhyver.Theme { DARK }
+
+pub fn rhyver.Theme.light() -> rhyver.Theme { LIGHT }

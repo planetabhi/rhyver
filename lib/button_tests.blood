@@ -9,7 +9,7 @@ priv struct State { saves: u64 = 0, locked: u64 = 0 }
 priv fn draw(_s: State, mut v: ui.View<Msg>) {
     let t = rhyver.Theme.dark()
     v.col("root", ui.Box { gap: 8.0 }) { mut v =>
-        rhyver.button(mut v, "save", t, "Save", .Save, .{ kind: .Primary })
+        rhyver.button(mut v, "save", t, "Save", .Save, .{ variant: .Solid, tone: .Action })
         rhyver.button(mut v, "locked", t, "Locked", .Locked, .{ disabled: true })
     }
 }

@@ -1,0 +1,65 @@
+namespace rhyver.component_tests
+
+priv enum Msg { Press, Name { text: str } }
+
+priv fn rgb(value: u32) -> ui.Color { ui.Color.from_rgb(value, 1.0) }
+
+priv fn sized(_s: u64, mut v: ui.View<Msg>) {
+    let t = rhyver.Theme.dark()
+    v.col("root", ui.Box { gap: 8.0 }) { mut v =>
+        rhyver.button(mut v, "sm", t, "Small", .Press, .{ size: .Sm })
+        rhyver.button(mut v, "md", t, "Medium", .Press, .{})
+        rhyver.button(mut v, "lg", t, "Large", .Press, .{ size: .Lg })
+        rhyver.input(mut v, "name", t, "Name", "", "", |move text| Msg.Name { text }, .{ size: .Lg })
+        rhyver.switch(mut v, "sw", t, "Small switch", true, .Press, .{ size: .Sm })
+    }
+}
+
+test "the neutral and action buttons keep their colors" {
+    let dark = rhyver.Theme.dark()
+    let primary = dark.paint(.Solid, .Action)
+    assert primary.bg == rgb(0x2563eb) && primary.fg == rgb(0xffffff)
+    assert primary.hover_bg == ui.Color.over_srgb(rgb(0x2563eb), rgb(0x000000), 0.10)
+    let secondary = dark.paint(.Outline, .Neutral)
+    assert secondary.bg == rgb(0x1d2126) && secondary.fg == rgb(0xdee2e7)
+    assert secondary.border == rgb(0x6b7380)
+    assert secondary.pressed_bg == ui.Color.over_srgb(rgb(0x1d2126), rgb(0xdee2e7), 0.18)
+    let light = rhyver.Theme.light().paint(.Solid, .Critical)
+    assert light.bg == rgb(0xb91c1c) && light.fg == rgb(0xffffff)
+}
+
+test "variants decide the fill and the border" {
+    let t = rhyver.Theme.light()
+    for tone in [rhyver.Tone.Neutral, rhyver.Tone.Action, rhyver.Tone.Critical, rhyver.Tone.Success, rhyver.Tone.Warning] {
+        let solid = t.paint(.Solid, tone)
+        let outline = t.paint(.Outline, tone)
+        let ghost = t.paint(.Ghost, tone)
+        assert solid.border_w == 0.0 && outline.border_w == 1.0 && ghost.border_w == 0.0
+        assert ghost.bg == ui.Color.clear()
+        assert outline.fg == ghost.fg
+    }
+}
+
+test "size sets control heights and the switch track" {
+    let w = ui.Scene.open<Msg>(64, 320.0, 400.0)
+    let sh = ui.FakeShell {}
+    let _ = w.step_with(0u64, mut sh, ui.OutlineText {}, sized)
+    let root = ui.key("root")
+    let .Some(sm) = w.rect_of(rhyver.button_id(root, "sm")) else { assert false; return }
+    let .Some(md) = w.rect_of(rhyver.button_id(root, "md")) else { assert false; return }
+    let .Some(lg) = w.rect_of(rhyver.button_id(root, "lg")) else { assert false; return }
+    let .Some(field) = w.rect_of(rhyver.input_id(root, "name")) else { assert false; return }
+    let .Some(track) = w.rect_of(rhyver.switch_id(root, "sw").child("track")) else { assert false; return }
+    assert sm.h == 26.0 && md.h == 32.0 && lg.h == 40.0
+    assert field.h == 40.0
+    assert track.w == 28.0 && track.h == 16.0
+}
+
+test "the switch thumb animates" {
+    let w = ui.Scene.open<Msg>(64, 320.0, 400.0)
+    let sh = ui.FakeShell {}
+    let _ = w.step_with(0u64, mut sh, ui.OutlineText {}, sized)
+    let thumb = rhyver.switch_id(ui.key("root"), "sw").child("track").child("thumb")
+    let .Some(node) = w.slab.v.decl.find(thumb) else { assert false; return }
+    assert w.slab.shown.style[node.to_u64()].animate
+}

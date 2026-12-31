@@ -1,0 +1,57 @@
+namespace rhyver
+
+@derive(Eq, Show, Copy)
+pub enum Tone { Neutral, Action, Critical, Success, Warning }
+
+@derive(Eq, Show, Copy)
+pub enum Variant { Solid, Outline, Ghost }
+
+@derive(Eq, Show, Copy)
+pub enum Size { Sm, Md, Lg }
+
+/// The colors of a pressable control in every state.
+pub struct Paint {
+    pub bg: ui.Color
+    pub hover_bg: ui.Color
+    pub pressed_bg: ui.Color
+    pub fg: ui.Color
+    pub border: ui.Color
+    pub border_w: f32
+}
+
+priv fn solid(bg: ui.Color, hover_bg: ui.Color, pressed_bg: ui.Color, fg: ui.Color) -> rhyver.Paint {
+    rhyver.Paint { bg, hover_bg, pressed_bg, fg, border: ui.Color.clear(), border_w: 0.0 }
+}
+
+/// Every component that takes a variant and a tone resolves them here.
+pub fn Theme.paint(t: rhyver.Theme, variant: rhyver.Variant, tone: rhyver.Tone) -> rhyver.Paint {
+    if variant == .Solid {
+        return match tone {
+            .Neutral => solid(t.color.surface.neutral, t.color.surface.neutral_hover,
+                t.color.surface.neutral_active, t.color.foreground.on_neutral)
+            .Action => solid(t.color.surface.action, t.color.surface.action_hover,
+                t.color.surface.action_active, t.color.foreground.on_action)
+            .Critical => solid(t.color.surface.critical, t.color.surface.critical_hover,
+                t.color.surface.critical_active, t.color.foreground.on_critical)
+            .Success => solid(t.color.surface.success, t.color.surface.success_hover,
+                t.color.surface.success_active, t.color.foreground.on_success)
+            .Warning => solid(t.color.surface.warning, t.color.surface.warning_hover,
+                t.color.surface.warning_active, t.color.foreground.on_warning)
+        }
+    }
+    let (fg, border) = match tone {
+        .Neutral => (t.color.foreground.primary, t.color.border.strong)
+        .Action => (t.color.foreground.action, t.color.border.action)
+        .Critical => (t.color.foreground.critical, t.color.border.critical)
+        .Success => (t.color.foreground.success, t.color.border.success)
+        .Warning => (t.color.foreground.warning, t.color.border.warning)
+    }
+    rhyver.Paint {
+        bg: if variant == .Outline { t.color.surface.interactive } else { ui.Color.clear() }
+        hover_bg: t.color.surface.interactive_hover
+        pressed_bg: t.color.surface.interactive_active
+        fg
+        border
+        border_w: if variant == .Outline { t.border.thin } else { 0.0 }
+    }
+}

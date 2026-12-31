@@ -1,11 +1,10 @@
 namespace rhyver
 
-@derive(Eq, Show, Copy)
-pub enum ButtonKind { Primary, Secondary, Danger }
-
 @derive(Copy)
 pub struct ButtonOpts {
-    pub kind: rhyver.ButtonKind = .Secondary
+    pub variant: rhyver.Variant = .Outline
+    pub tone: rhyver.Tone = .Neutral
+    pub size: rhyver.Size = .Md
     pub disabled: bool = false
     pub fill: bool = false
 }
@@ -21,31 +20,26 @@ pub fn button<Msg>(
     move msg: Msg,
     opts: rhyver.ButtonOpts,
 ) {
-    let (bg, fg, toward) = match opts.kind {
-        .Primary => (t.accent, t.on_accent, ui.Color.from_rgb(0x000000, 1.0))
-        .Secondary => (t.surface, t.text, t.text)
-        .Danger => (t.danger, t.on_danger, t.text)
-    }
-    let border_w: f32 = if opts.kind == .Secondary { 1.0 } else { 0.0 }
-    let (hover, pressed) = state_fills(bg, toward)
+    let paint = t.paint(opts.variant, opts.tone)
+    let size = t.control.of(opts.size)
     let id = v.scope_id().child(key)
     let style = v.style(ui.Style {
         focus_for: id
-        pad: ui.Insets.xy(t.space * 1.5, t.space * 0.75)
-        radius: t.radius
-        border_w
-        border: .Some(t.border)
-        bg: .Some(bg)
-        hover_bg: .Some(if opts.disabled { bg } else { hover })
-        pressed_bg: .Some(if opts.disabled { bg } else { pressed })
-        opacity: opacity_for(opts.disabled)
+        pad: ui.Insets.xy(size.pad_x, size.pad_y)
+        radius: t.button.radius ?? t.radius.md
+        border_w: paint.border_w
+        border: .Some(paint.border)
+        bg: .Some(paint.bg)
+        hover_bg: .Some(if opts.disabled { paint.bg } else { paint.hover_bg })
+        pressed_bg: .Some(if opts.disabled { paint.bg } else { paint.pressed_bg })
+        opacity: opacity_for(t, opts.disabled)
     })
     let w: ui.Sizing = if opts.fill { .Fill } else { .Hug }
     // A row, because `ui`'s own button label does not wrap.
-    v.row(key, ui.Box { style, w, min_h: t.control_h, align: .Center, justify: .Center }) { mut v =>
+    v.row(key, ui.Box { style, w, min_h: size.height, align: .Center, justify: .Center }) { mut v =>
         let label_st = v.style(ui.Style {
-            font: ui.Font.aligned(t.text_pt, ui.FACE_MEDIUM, .Center)
-            color: .Some(fg)
+            font: ui.Font.aligned(size.font_size, t.text.label.face, .Center)
+            color: .Some(paint.fg)
         })
         v.text("label", label, label_st)
         v.decorative()
