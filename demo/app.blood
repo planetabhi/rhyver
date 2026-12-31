@@ -1,11 +1,12 @@
 namespace rhyver.demo
 
-// The app: `State`, `Msg`, `draw` and `on`. `host.blood` connects these to the browser.
+// The app: `State`, `Msg`, `theme`, `draw` and `on`. `host.blood` connects these to the browser.
 
 pub enum Msg {
     Name { text: str }
     Notify
     Light
+    Brand
     Open
     Close
     Save
@@ -17,29 +18,36 @@ pub struct State {
     saved: str = "Nothing saved yet"
     notify: bool = true
     light: bool = false
+    brand: bool = false
     open: bool = false
 }
 
 priv fn page() -> ui.Id { ui.key("app").child("page") }
 
+pub fn theme(s: State) -> rhyver.Theme {
+    let base = if s.light { rhyver.Theme.light() } else { rhyver.Theme.dark() }
+    if s.brand { base.with_brand(ui.Color.from_rgb(0x7c3aed, 1.0)) } else { base }
+}
+
 pub fn draw(s: State, mut v: ui.View<Msg>) {
-    let t = if s.light { rhyver.Theme.light() } else { rhyver.Theme.dark() }
+    let t = theme(s)
     v.stack("app", ui.Box { h: .Fill }) { mut v =>
-        let page_st = v.style(ui.Style { bg: .Some(t.bg), pad: ui.Insets.all(24.0) })
-        v.col("page", ui.Box { style: page_st, h: .Fill, gap: t.space * 1.5 }) { mut v =>
-            let text_st = v.style(ui.Style { color: .Some(t.muted) })
+        let page_st = v.style(ui.Style { bg: .Some(t.color.surface.page), pad: ui.Insets.all(t.space(6.0)) })
+        v.col("page", ui.Box { style: page_st, h: .Fill, gap: t.space(3.0) }) { mut v =>
+            let text_st = v.style(ui.Style { color: .Some(t.color.foreground.faint) })
             v.text("status", s.saved, text_st)
             rhyver.input(mut v, "name", t, "Name", s.name, s.error, |move text| Msg.Name { text }, .{})
             rhyver.switch(mut v, "notify", t, "Email notifications", s.notify, .Notify, .{})
             rhyver.switch(mut v, "light", t, "Light theme", s.light, .Light, .{})
-            v.row("actions", ui.Box { gap: t.space }) { mut v =>
-                rhyver.button(mut v, "save", t, "Save", .Save, .{ kind: .Primary })
+            rhyver.switch(mut v, "brand", t, "Brand color", s.brand, .Brand, .{})
+            v.row("actions", ui.Box { gap: t.space(2.0) }) { mut v =>
+                rhyver.button(mut v, "save", t, "Save", .Save, .{ variant: .Solid, tone: .Action })
                 rhyver.button(mut v, "open", t, "About", .Open, .{})
                 rhyver.button(mut v, "off", t, "Disabled", .Save, .{ disabled: true })
             }
         }
         rhyver.dialog(mut v, "about", t, "About", s.open, .Close) { mut v =>
-            let body_st = v.style(ui.Style { color: .Some(t.text) })
+            let body_st = v.style(ui.Style { color: .Some(t.color.foreground.primary) })
             v.text("body", "Button, input, switch and dialog, built on ui.", body_st)
         }
     }
@@ -53,6 +61,7 @@ pub fn on(mut s: State, move msg: Msg, move cmds: ui.Cmds<Msg>) -> ui.Cmds<Msg> 
         }
         .Notify => s.notify = !s.notify
         .Light => s.light = !s.light
+        .Brand => s.brand = !s.brand
         .Open => {
             s.open = true
             cmds.focus(rhyver.dialog_close_id(ui.key("app"), "about"))

@@ -56,7 +56,7 @@ The following table describes the main paths:
 
 ### Write an app
 
-An app has a `State` type, a `Msg` type, a `draw` function, and an `on` function. The app owns all state. The `draw` function describes the page from the state. The `on` function changes the state when it receives a message.
+An app has a `State` type, a `Msg` type, a `theme` function, a `draw` function, and an `on` function. The app owns all state. The `theme` function picks the theme from the state. The `draw` function describes the page from the state. The `on` function changes the state when it receives a message.
 
 For a complete app, refer to [`demo/app.blood`](demo/app.blood). The [`demo/host.blood`](demo/host.blood) file connects the app to the browser. This file is the same for every app except for its namespace.
 
@@ -88,7 +88,7 @@ The following example draws a button, an input, and a switch:
 
 ```blood
 let t = rhyver.Theme.dark()
-rhyver.button(mut v, "save", t, "Save", .Save, .{ kind: .Primary })
+rhyver.button(mut v, "save", t, "Save", .Save, .{ variant: .Solid, tone: .Action })
 rhyver.input(mut v, "name", t, "Name", s.name, s.error, |move text| Msg.Name { text }, .{})
 rhyver.switch(mut v, "notify", t, "Email notifications", s.notify, .Notify, .{})
 ```
@@ -97,12 +97,54 @@ The following table lists the options for each component:
 
 | Component | Options |
 |---|---|
-| `button` | `kind`, `disabled`, and `fill` |
-| `input` | `disabled` and `read_only` |
-| `switch` | `disabled` |
+| `button` | `variant`, `tone`, `size`, `disabled`, and `fill` |
+| `input` | `size`, `disabled`, and `read_only` |
+| `switch` | `size` and `disabled` |
 | `dialog` | None |
 
-The `kind` option accepts `.Primary`, `.Secondary`, or `.Danger`. An input with an empty error string shows no error message.
+The options accept the following values:
+
+| Option | Values | Default |
+|---|---|---|
+| `variant` | `.Solid`, `.Outline`, `.Ghost` | `.Outline` |
+| `tone` | `.Neutral`, `.Action`, `.Critical`, `.Success`, `.Warning` | `.Neutral` |
+| `size` | `.Sm`, `.Md`, `.Lg` | `.Md` |
+
+An input with an empty error string shows no error message.
+
+### Themes
+
+Tokens are grouped by purpose, such as `t.color.foreground.primary`, `t.color.surface.action`, and `t.color.border.critical`. For the full list, refer to [`lib/theme.blood`](lib/theme.blood).
+
+To use your brand color for actions, call `with_brand`. It picks readable text for the color:
+
+```blood
+let t = rhyver.Theme.light().with_brand(ui.Color.from_rgb(0x7c3aed, 1.0))
+```
+
+To change one token, build a theme from a base theme:
+
+```blood
+let base = rhyver.Theme.dark()
+let t = rhyver.Theme { button: rhyver.ButtonTokens { radius: .Some(16.0) }, ..base }
+```
+
+To change one color, update its group first:
+
+```blood
+let base = rhyver.Theme.light()
+let border = rhyver.Border { primary: my_border, ..base.color.border }
+let colors = rhyver.Colors { border: move border, ..base.color }
+let t = rhyver.Theme { color: move colors, ..base }
+```
+
+Check your own themes for contrast in a test:
+
+```blood
+assert my_theme().contrast_failures().len() == 0
+```
+
+To use a font, load it in your app's `index.html` with `@font-face`, and set `font` on the theme to its family name. Load the font before the app script.
 
 #### Add a dialog
 

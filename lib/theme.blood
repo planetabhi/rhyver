@@ -1,61 +1,169 @@
 namespace rhyver
 
-/// Design tokens.
-pub struct Theme {
-    pub bg: ui.Color
-    pub surface: ui.Color
-    pub border: ui.Color
-    pub text: ui.Color
-    pub muted: ui.Color
-    pub accent: ui.Color
-    pub on_accent: ui.Color
-    pub danger: ui.Color
-    pub on_danger: ui.Color
+@derive(Eq, Show, Copy)
+pub enum Mode { Dark, Light }
+
+/// Text and icon colors. `on_*` is the ink on the matching solid surface.
+pub struct Foreground {
+    pub primary: ui.Color
+    pub faint: ui.Color
+    pub action: ui.Color
+    pub critical: ui.Color
+    pub success: ui.Color
+    pub warning: ui.Color
+    pub on_neutral: ui.Color
+    pub on_action: ui.Color
+    pub on_critical: ui.Color
+    pub on_success: ui.Color
+    pub on_warning: ui.Color
+}
+
+/// Fills. `interactive*` backs outline and ghost controls; the tone names back solid ones.
+pub struct Surface {
+    pub page: ui.Color
+    pub primary: ui.Color
+    pub field: ui.Color
+    pub track: ui.Color
     pub scrim: ui.Color
-    pub space: f32 = 8.0
-    pub radius: f32 = 6.0
-    pub control_h: f32 = 32.0
-    pub text_pt: f32 = 13.0
-    pub title_pt: f32 = 17.0
+    pub interactive: ui.Color
+    pub interactive_hover: ui.Color
+    pub interactive_active: ui.Color
+    pub neutral: ui.Color
+    pub neutral_hover: ui.Color
+    pub neutral_active: ui.Color
+    pub action: ui.Color
+    pub action_hover: ui.Color
+    pub action_active: ui.Color
+    pub critical: ui.Color
+    pub critical_hover: ui.Color
+    pub critical_active: ui.Color
+    pub success: ui.Color
+    pub success_hover: ui.Color
+    pub success_active: ui.Color
+    pub warning: ui.Color
+    pub warning_hover: ui.Color
+    pub warning_active: ui.Color
 }
 
-pub fn Theme.dark() -> rhyver.Theme {
-    rhyver.Theme {
-        bg: ui.Color.from_rgb(0x0f1216, 1.0)
-        surface: ui.Color.from_rgb(0x1d2126, 1.0)
-        border: ui.Color.from_rgb(0x6b7380, 1.0)
-        text: ui.Color.from_rgb(0xdee2e7, 1.0)
-        muted: ui.Color.from_rgb(0x9a9fa6, 1.0)
-        accent: ui.Color.from_rgb(0x2563eb, 1.0)
-        on_accent: ui.Color.from_rgb(0xffffff, 1.0)
-        danger: ui.Color.from_rgb(0xf87171, 1.0)
-        on_danger: ui.Color.from_rgb(0x0f1216, 1.0)
-        scrim: ui.Color.from_rgb(0x000000, 0.56)
-    }
+pub struct Border {
+    pub primary: ui.Color
+    pub strong: ui.Color
+    pub action: ui.Color
+    pub critical: ui.Color
+    pub success: ui.Color
+    pub warning: ui.Color
 }
 
-pub fn Theme.light() -> rhyver.Theme {
-    rhyver.Theme {
-        bg: ui.Color.from_rgb(0xffffff, 1.0)
-        surface: ui.Color.from_rgb(0xf4f7fb, 1.0)
-        border: ui.Color.from_rgb(0x7b8390, 1.0)
-        text: ui.Color.from_rgb(0x1e2227, 1.0)
-        muted: ui.Color.from_rgb(0x4e5359, 1.0)
-        accent: ui.Color.from_rgb(0x1d4ed8, 1.0)
-        on_accent: ui.Color.from_rgb(0xffffff, 1.0)
-        danger: ui.Color.from_rgb(0xb91c1c, 1.0)
-        on_danger: ui.Color.from_rgb(0xffffff, 1.0)
-        scrim: ui.Color.from_rgb(0x000000, 0.36)
-    }
+pub struct Colors {
+    pub foreground: rhyver.Foreground
+    pub surface: rhyver.Surface
+    pub border: rhyver.Border
+    pub focus: ui.Color
 }
 
-priv const DISABLED_OPACITY: f32 = 0.45
+@derive(Copy)
+pub struct Radius { pub md: f32 = 6.0, pub lg: f32 = 9.0 }
 
-priv fn opacity_for(disabled: bool) -> f32 {
-    if disabled { DISABLED_OPACITY } else { 1.0 }
+@derive(Copy)
+pub struct Borders { pub thin: f32 = 1.0 }
+
+@derive(Copy)
+pub struct TextStyle { pub size: f32, pub face: u8 = 0u8 }
+
+pub fn TextStyle.font(s: rhyver.TextStyle) -> ui.Font { ui.Font.sized(s.size, s.face) }
+
+@derive(Copy)
+pub struct Typography {
+    pub body: rhyver.TextStyle = rhyver.TextStyle { size: 13.0 }
+    pub label: rhyver.TextStyle = rhyver.TextStyle { size: 13.0, face: ui.FACE_MEDIUM }
+    pub title: rhyver.TextStyle = rhyver.TextStyle { size: 17.0, face: ui.FACE_SEMIBOLD }
 }
 
-/// `(hover, pressed)` fills, mixed away from the label color to keep its contrast.
-priv fn state_fills(base: ui.Color, toward: ui.Color) -> (ui.Color, ui.Color) {
-    (ui.Color.over_srgb(base, toward, 0.10), ui.Color.over_srgb(base, toward, 0.18))
+@derive(Copy)
+pub struct ControlSize {
+    pub height: f32
+    pub pad_x: f32
+    pub field_pad_x: f32
+    pub pad_y: f32
+    pub font_size: f32
+}
+
+@derive(Copy)
+pub struct Controls {
+    pub sm: rhyver.ControlSize = rhyver.ControlSize { height: 26.0, pad_x: 8.0, field_pad_x: 6.0, pad_y: 4.0, font_size: 11.5 }
+    pub md: rhyver.ControlSize = rhyver.ControlSize { height: 32.0, pad_x: 12.0, field_pad_x: 8.0, pad_y: 6.0, font_size: 13.0 }
+    pub lg: rhyver.ControlSize = rhyver.ControlSize { height: 40.0, pad_x: 16.0, field_pad_x: 12.0, pad_y: 9.0, font_size: 14.0 }
+}
+
+pub fn Controls.of(c: rhyver.Controls, size: rhyver.Size) -> rhyver.ControlSize {
+    match size { .Sm => c.sm, .Md => c.md, .Lg => c.lg }
+}
+
+@derive(Copy)
+pub struct Shadow { pub blur: f32 = 0.0, pub dy: f32 = 0.0, pub alpha: f32 = 0.0 }
+
+@derive(Copy)
+pub struct Elevation {
+    pub dialog: rhyver.Shadow = rhyver.Shadow { blur: 24.0, dy: 8.0, alpha: 0.32 }
+}
+
+@derive(Copy)
+pub struct Motion {
+    pub control: motion.Spring = motion.Spring { duration: 0.2, bounce: 0.0 }
+}
+
+// Component tokens. `.None` follows the semantic token.
+@derive(Copy)
+pub struct ButtonTokens { pub radius: Option<f32> = Option.None }
+
+@derive(Copy)
+pub struct InputTokens { pub radius: Option<f32> = Option.None }
+
+@derive(Copy)
+pub struct SwitchSize { pub width: f32, pub height: f32, pub thumb: f32 }
+
+@derive(Copy)
+pub struct SwitchTokens {
+    pub sm: rhyver.SwitchSize = rhyver.SwitchSize { width: 28.0, height: 16.0, thumb: 12.0 }
+    pub md: rhyver.SwitchSize = rhyver.SwitchSize { width: 36.0, height: 20.0, thumb: 16.0 }
+    pub lg: rhyver.SwitchSize = rhyver.SwitchSize { width: 44.0, height: 24.0, thumb: 20.0 }
+}
+
+pub fn SwitchTokens.of(s: rhyver.SwitchTokens, size: rhyver.Size) -> rhyver.SwitchSize {
+    match size { .Sm => s.sm, .Md => s.md, .Lg => s.lg }
+}
+
+@derive(Copy)
+pub struct DialogTokens {
+    pub width: f32 = 420.0
+    pub margin: f32 = 16.0
+    pub radius: Option<f32> = Option.None
+}
+
+/// The public token contract. Components read only from here.
+pub struct Theme {
+    pub mode: rhyver.Mode
+    pub color: rhyver.Colors
+    /// Spacing unit in points.
+    pub unit: f32 = 4.0
+    pub radius: rhyver.Radius = rhyver.Radius {}
+    pub border: rhyver.Borders = rhyver.Borders {}
+    pub text: rhyver.Typography = rhyver.Typography {}
+    pub control: rhyver.Controls = rhyver.Controls {}
+    pub elevation: rhyver.Elevation = rhyver.Elevation {}
+    pub motion: rhyver.Motion = rhyver.Motion {}
+    pub disabled_opacity: f32 = 0.45
+    /// Web font family, loaded by the page; empty uses the system font.
+    pub font: str = ""
+    pub button: rhyver.ButtonTokens = rhyver.ButtonTokens {}
+    pub input: rhyver.InputTokens = rhyver.InputTokens {}
+    pub switch: rhyver.SwitchTokens = rhyver.SwitchTokens {}
+    pub dialog: rhyver.DialogTokens = rhyver.DialogTokens {}
+}
+
+/// `steps` multiples of the spacing unit.
+pub fn Theme.space(t: rhyver.Theme, steps: f32) -> f32 { t.unit * steps }
+
+priv fn opacity_for(t: rhyver.Theme, disabled: bool) -> f32 {
+    if disabled { t.disabled_opacity } else { 1.0 }
 }

@@ -1,11 +1,8 @@
 namespace rhyver
 
-priv const TRACK_W: f32 = 36.0
-priv const TRACK_H: f32 = 20.0
-priv const THUMB: f32 = 16.0
-
 @derive(Copy)
 pub struct SwitchOpts {
+    pub size: rhyver.Size = .Md
     pub disabled: bool = false
 }
 
@@ -22,32 +19,42 @@ pub fn switch<Msg>(
     move msg: Msg,
     opts: rhyver.SwitchOpts,
 ) {
+    let size = t.control.of(opts.size)
+    let shape = t.switch.of(opts.size)
     let id = v.scope_id().child(key)
     let row_st = v.style(ui.Style {
         focus_for: id
-        radius: t.radius
-        opacity: opacity_for(opts.disabled)
+        radius: t.radius.md
+        opacity: opacity_for(t, opts.disabled)
     })
-    v.row(key, ui.Box { style: row_st, min_h: t.control_h, gap: t.space, align: .Center }) { mut v =>
+    v.row(key, ui.Box { style: row_st, min_h: size.height, gap: t.space(2.0), align: .Center }) { mut v =>
         let track_st = v.style(ui.Style {
             corners: .Capsule
-            bg: .Some(if checked { t.accent } else { t.border })
-            pad: ui.Insets.all((TRACK_H - THUMB) * 0.5)
+            bg: .Some(if checked { t.color.surface.action } else { t.color.surface.track })
+            pad: ui.Insets.all((shape.height - shape.thumb) * 0.5)
+            animate: true
+            transition: .Curve(t.motion.control)
         })
         let track = ui.Box {
             style: track_st
-            w: .Fixed { pt: TRACK_W }
-            h: .Fixed { pt: TRACK_H }
+            w: .Fixed { pt: shape.width }
+            h: .Fixed { pt: shape.height }
             justify: if checked { .End } else { .Start }
         }
         v.row("track", track) { mut v =>
-            let thumb_st = v.style(ui.Style { corners: .Capsule, bg: .Some(t.on_accent) })
-            v.rect("thumb", ui.Box { style: thumb_st, w: .Fixed { pt: THUMB }, h: .Fixed { pt: THUMB } })
+            let thumb_st = v.style(ui.Style {
+                corners: .Capsule
+                bg: .Some(t.color.foreground.on_action)
+                animate: true
+                transition: .Curve(t.motion.control)
+            })
+            let thumb = ui.Box { style: thumb_st, w: .Fixed { pt: shape.thumb }, h: .Fixed { pt: shape.thumb } }
+            v.rect("thumb", thumb)
         }
         v.decorative()
         let label_st = v.style(ui.Style {
-            font: ui.Font.sized(t.text_pt, ui.FACE_REGULAR)
-            color: .Some(t.text)
+            font: ui.Font.sized(size.font_size, t.text.body.face)
+            color: .Some(t.color.foreground.primary)
         })
         v.text("label", label, label_st)
         v.decorative()

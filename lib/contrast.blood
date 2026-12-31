@@ -1,0 +1,87 @@
+namespace rhyver
+
+priv fn contrast(a: ui.Color, b: ui.Color) -> f64 {
+    color.contrast_ratio(color.Rgb.new(a.r, a.g, a.b), color.Rgb.new(b.r, b.g, b.b))
+}
+
+priv fn check(name: str, fg: ui.Color, bg: ui.Color, min: f64, mut out: Vec<str>) {
+    if contrast(fg, bg) < min { out.push(name.clone()) }
+}
+
+/// Text in `fg` can sit on the page, a panel, or an outline or ghost control in any state.
+priv fn check_text(name: str, t: rhyver.Theme, fg: ui.Color, mut out: Vec<str>) {
+    check(name, fg, t.color.surface.page, 4.5, mut out)
+    check(name, fg, t.color.surface.primary, 4.5, mut out)
+    check(name, fg, t.color.surface.interactive, 4.5, mut out)
+    check(name, fg, t.color.surface.interactive_hover, 4.5, mut out)
+    check(name, fg, t.color.surface.interactive_active, 4.5, mut out)
+}
+
+priv fn check_solid(name: str, t: rhyver.Theme, tone: rhyver.Tone, mut out: Vec<str>) {
+    let p = t.paint(.Solid, tone)
+    check(name, p.fg, p.bg, 4.5, mut out)
+    check(name, p.fg, p.hover_bg, 4.5, mut out)
+    check(name, p.fg, p.pressed_bg, 4.5, mut out)
+}
+
+/// Names of the pairs below WCAG AA; apps call this in a test for their own themes.
+pub fn Theme.contrast_failures(t: rhyver.Theme) -> Vec<str> {
+    let out: Vec<str> = []
+    check_text("foreground.primary", t, t.color.foreground.primary, mut out)
+    check_text("foreground.action", t, t.color.foreground.action, mut out)
+    check_text("foreground.critical", t, t.color.foreground.critical, mut out)
+    check_text("foreground.success", t, t.color.foreground.success, mut out)
+    check_text("foreground.warning", t, t.color.foreground.warning, mut out)
+    check("foreground.faint", t.color.foreground.faint, t.color.surface.page, 4.5, mut out)
+    check("foreground.faint", t.color.foreground.faint, t.color.surface.primary, 4.5, mut out)
+    check("field", t.color.foreground.primary, t.color.surface.field, 4.5, mut out)
+    check_solid("surface.neutral", t, .Neutral, mut out)
+    check_solid("surface.action", t, .Action, mut out)
+    check_solid("surface.critical", t, .Critical, mut out)
+    check_solid("surface.success", t, .Success, mut out)
+    check_solid("surface.warning", t, .Warning, mut out)
+    check("border.strong", t.color.border.strong, t.color.surface.page, 3.0, mut out)
+    check("border.action", t.color.border.action, t.color.surface.page, 3.0, mut out)
+    check("border.critical", t.color.border.critical, t.color.surface.page, 3.0, mut out)
+    check("border.success", t.color.border.success, t.color.surface.page, 3.0, mut out)
+    check("border.warning", t.color.border.warning, t.color.surface.page, 3.0, mut out)
+    check("focus", t.color.focus, t.color.surface.page, 3.0, mut out)
+    check("focus", t.color.focus, t.color.surface.primary, 3.0, mut out)
+    check("thumb on track", t.color.foreground.on_action, t.color.surface.track, 3.0, mut out)
+    out
+}
+
+pub fn require_contrast(t: rhyver.Theme) -> bool {
+    assert t.contrast_failures().len() == 0
+    true
+}
+
+/// `base` with `main` as its action color. Ink, hover, text, border and focus stay readable.
+pub fn Theme.with_brand(move base: rhyver.Theme, main: ui.Color) -> rhyver.Theme {
+    let white = ui.Color.from_rgb(0xffffff, 1.0)
+    let black = ui.Color.from_rgb(0x000000, 1.0)
+    let light_ink = contrast(white, main) >= contrast(black, main)
+    let ink = if light_ink { white } else { black }
+    let shade = if light_ink { black } else { white }
+    let as_text = contrast(main, base.color.surface.interactive_active) >= 4.5
+    let as_line = contrast(main, base.color.surface.page) >= 3.0
+        && contrast(main, base.color.surface.primary) >= 3.0
+    let foreground = rhyver.Foreground {
+        action: if as_text { main } else { base.color.foreground.action }
+        on_action: ink
+        ..base.color.foreground
+    }
+    let surface = rhyver.Surface {
+        action: main
+        action_hover: ui.Color.over_srgb(main, shade, 0.10)
+        action_active: ui.Color.over_srgb(main, shade, 0.18)
+        ..base.color.surface
+    }
+    let border = rhyver.Border {
+        action: if as_line { main } else { base.color.border.action }
+        ..base.color.border
+    }
+    let focus = if as_line { main } else { base.color.focus }
+    let colors = rhyver.Colors { foreground: move foreground, surface: move surface, border: move border, focus }
+    rhyver.Theme { color: move colors, ..base }
+}

@@ -1,0 +1,87 @@
+namespace rhyver
+
+priv const RING_W: f32 = 1.5
+priv const RING_ALPHA: f32 = 0.80
+
+/// A border-only quad in `ink`, used to read and write `ui`'s premultiplied ink.
+priv fn ring_quad(ink: ui.Color, alpha: f32) -> ui.engine.QuadInst {
+    let none = ui.Rect.new(0.0, 0.0, 0.0, 0.0)
+    ui.engine.quad(none, none, ui.engine.QUAD_RECT, 0u32, 0.0, RING_W, ui.Color.clear(), ink, 0.0, 0.0, 0.0, alpha)
+}
+
+/// `ui` draws the focus ring in its own dark or light text color; this repaints it.
+pub fn Theme.paint_focus(t: rhyver.Theme, mut quads: [ui.engine.QuadInst]) {
+    for i in 0..quads.len() {
+        let q = quads[i]
+        if q.kind != ui.engine.QUAD_RECT { continue }
+        let border_w = std.simd.f16x4.to_array(q.border)[0u64].to_f32()
+        let fill_a = std.simd.f16x4.to_array(q.fill)[3u64].to_f32()
+        if border_w != RING_W || fill_a != 0.0 { continue }
+        let alpha = std.simd.f16x4.to_array(q.second_ink)[3u64].to_f32() / RING_ALPHA
+        for engine in [ui.Theme.dark(), ui.Theme.light()] {
+            let ink = ui.Color { a: RING_ALPHA, ..engine.text }
+            if same_ink(q, ring_quad(ink, alpha)) {
+                quads[i].second_ink = ring_quad(ui.Color { a: RING_ALPHA, ..t.color.focus }, alpha).second_ink
+            }
+        }
+    }
+}
+
+priv fn same_ink(a: ui.engine.QuadInst, b: ui.engine.QuadInst) -> bool {
+    let x = std.simd.f16x4.to_array(a.second_ink)
+    let y = std.simd.f16x4.to_array(b.second_ink)
+    for i in 0..4u64 {
+        if std.f32.abs(x[i].to_f32() - y[i].to_f32()) > 0.002 { return false }
+    }
+    true
+}
+
+// Only letters, digits, spaces and hyphens reach the style sheet.
+priv fn safe_family(name: str) -> bool {
+    for i in 0..name.len() {
+        let b = name.byte(i)
+        if !(std.text.is_ascii_alnum(b) || b == 32u8 || b == 45u8) { return false }
+    }
+    name.len() > 0
+}
+
+priv fn css_color(name: str, c: ui.Color, mut out: str) {
+    let r = color.to_srgb_u8(c.r)
+    let g = color.to_srgb_u8(c.g)
+    let b = color.to_srgb_u8(c.b)
+    let a = c.a
+    let line = "--rh-color-${name}:rgb(${r} ${g} ${b} / ${a});"
+    out.push(line)
+}
+
+/// CSS custom properties for the HTML around the canvas, including browser text fields.
+pub fn Theme.css(t: rhyver.Theme) -> str {
+    let out: str = ""
+    out.push(if t.mode == .Light { "color-scheme:light;" } else { "color-scheme:dark;" })
+    css_color("surface-page", t.color.surface.page, mut out)
+    css_color("surface-primary", t.color.surface.primary, mut out)
+    css_color("surface-field", t.color.surface.field, mut out)
+    css_color("foreground-primary", t.color.foreground.primary, mut out)
+    css_color("foreground-faint", t.color.foreground.faint, mut out)
+    css_color("foreground-critical", t.color.foreground.critical, mut out)
+    css_color("border-strong", t.color.border.strong, mut out)
+    css_color("focus", t.color.focus, mut out)
+    let size = t.control.md.font_size
+    let field = "--rh-field-font-size:${size}px;"
+    out.push(field)
+    if safe_family(t.font) {
+        let family = "--rh-font:'${t.font}';"
+        out.push(family)
+    }
+    out
+}
+
+/// Writes `css` into `out` and returns its length; writes nothing when `out` is too small.
+pub fn Theme.write_css(t: rhyver.Theme, mut out: [u8]) -> u32 {
+    let css = t.css()
+    let len = css.len()
+    if len <= out.len() {
+        for i in 0..len { out[i] = css.byte(i) }
+    }
+    len.to_u32()
+}

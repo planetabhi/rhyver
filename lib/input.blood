@@ -2,6 +2,7 @@ namespace rhyver
 
 @derive(Copy)
 pub struct InputOpts {
+    pub size: rhyver.Size = .Md
     pub disabled: bool = false
     pub read_only: bool = false
 }
@@ -20,11 +21,12 @@ pub fn input<Msg>(
     send: |move str| -> Msg,
     opts: rhyver.InputOpts,
 ) {
-    v.col(key, ui.Box { h: .Hug, gap: t.space * 0.5 }) { mut v =>
+    let size = t.control.of(opts.size)
+    v.col(key, ui.Box { h: .Hug, gap: t.space(1.0) }) { mut v =>
         let label_st = v.style(ui.Style {
-            font: ui.Font.sized(t.text_pt, ui.FACE_MEDIUM)
-            color: .Some(t.text)
-            opacity: opacity_for(opts.disabled)
+            font: ui.Font.sized(size.font_size, t.text.label.face)
+            color: .Some(t.color.foreground.primary)
+            opacity: opacity_for(t, opts.disabled)
         })
         v.text("label", label, label_st)
         // The field already carries the label for screen readers.
@@ -32,16 +34,16 @@ pub fn input<Msg>(
         let id = v.scope_id().child("control")
         let field_st = v.style(ui.Style {
             focus_for: id
-            font: ui.Font.sized(t.text_pt, ui.FACE_REGULAR)
-            pad: ui.Insets.xy(t.space, t.space * 0.75)
-            radius: t.radius
-            border_w: 1.0
-            border: .Some(if error.len() > 0 { t.danger } else { t.border })
-            bg: .Some(if opts.read_only { t.surface } else { t.bg })
-            color: .Some(t.text)
-            opacity: opacity_for(opts.disabled)
+            font: ui.Font.sized(size.font_size, t.text.body.face)
+            pad: ui.Insets.xy(size.field_pad_x, size.pad_y)
+            radius: t.input.radius ?? t.radius.md
+            border_w: t.border.thin
+            border: .Some(if error.len() > 0 { t.color.border.critical } else { t.color.border.strong })
+            bg: .Some(if opts.read_only { t.color.surface.primary } else { t.color.surface.field })
+            color: .Some(t.color.foreground.primary)
+            opacity: opacity_for(t, opts.disabled)
         })
-        let spec = ui.FieldSpec { h: .Fixed { pt: t.control_h }, style: field_st }
+        let spec = ui.FieldSpec { h: .Fixed { pt: size.height }, style: field_st }
         // An empty field label stops `ui` repeating it as placeholder text.
         v.field("control", "", value, spec, send)
         v.describe_label(label)
@@ -52,8 +54,8 @@ pub fn input<Msg>(
         }
         if error.len() > 0 {
             let error_st = v.style(ui.Style {
-                font: ui.Font.sized(t.text_pt, ui.FACE_REGULAR)
-                color: .Some(t.danger)
+                font: ui.Font.sized(size.font_size, t.text.body.face)
+                color: .Some(t.color.foreground.critical)
             })
             v.text("error", error, error_st)
             v.describe_live_polite()
