@@ -1,17 +1,15 @@
 # rhyver
 
-rhyver is a small web user interface (UI) framework that you write in Blood. It builds on the Blood `ui` package and compiles to WebAssembly.
+`rhyver` is a web UI framework for Blood that compiles to WebAssembly.
 
-## Requirements
+### Requirements
 
 - Blood 0.0.28
 - LLVM and LLD
 - Node.js or Bun, to serve the demo
 - Xcode Command Line Tools, to run the tests on macOS
 
-The first web build also needs a network connection.
-
-The following command installs Blood:
+The first web build also needs a network connection. The following command installs Blood:
 
 ```shell-session
 $ curl -fsSL https://blood-lang.org/install.sh | sh
@@ -25,44 +23,17 @@ The following command installs LLVM and LLD with Homebrew:
 $ brew install llvm lld
 ```
 
-## Build and test
+### Build and test
 
 Run the commands in this section from the repository root.
 
-Add Blood to your `PATH`:
-
 ```shell-session
-$ export PATH="$HOME/.blood/bin:$PATH"
-```
-
-Check the code:
-
-```shell-session
-$ blood check
-```
-
-Run the tests:
-
-```shell-session
-$ blood test
-```
-
-Run the linter:
-
-```shell-session
-$ blood lint
-```
-
-Build the demo app:
-
-```shell-session
-$ sh demo/build.sh
-```
-
-Start a local web server. The server runs until you stop it:
-
-```shell-session
-$ node demo/serve.mjs
+$ export PATH="$HOME/.blood/bin:$PATH"  # Add Blood to your PATH
+$ blood check                           # Check the code
+$ blood test                            # Run the tests
+$ blood lint                            # Run the linter
+$ sh demo/build.sh                      # Build the demo app
+$ node demo/serve.mjs                   # Start a local web server
 ```
 
 To use Bun, replace `node` with `bun`. To use a different port, set `PORT`.
@@ -73,7 +44,7 @@ The build script downloads the browser host from the Blood release that matches 
 
 Do not export `BLOOD_CC` in your shell because the tests fail to link with the Homebrew version of Clang. The build script sets `BLOOD_CC` for the web build only.
 
-## Layout
+### Layout
 
 The following table describes the main paths:
 
@@ -83,7 +54,7 @@ The following table describes the main paths:
 | `demo/` | The `rhyver.demo` package, which is an example web app |
 | `workspace.blood` | The workspace members and the pinned Blood version |
 
-## Write an app
+### Write an app
 
 An app has a `State` type, a `Msg` type, a `draw` function, and an `on` function. The app owns all state. The `draw` function describes the page from the state. The `on` function changes the state when it receives a message.
 
@@ -109,7 +80,7 @@ In the following steps, replace `<app-name>` with a lowercase name without hyphe
     $ sh <app-name>/build.sh
     ```
 
-## Components
+### Components
 
 The first arguments of every component are the view, the key, and the theme. The theme is `rhyver.Theme.dark()` or `rhyver.Theme.light()`.
 
@@ -133,7 +104,7 @@ The following table lists the options for each component:
 
 The `kind` option accepts `.Primary`, `.Secondary`, or `.Danger`. An input with an empty error string shows no error message.
 
-### Add a dialog
+#### Add a dialog
 
 Declare a dialog last inside a root `v.stack` so that it covers the page:
 
@@ -162,4 +133,3 @@ Your app moves focus when it opens and closes the dialog. The following example 
 ```
 
 The `rhyver.button_id`, `rhyver.input_id`, `rhyver.switch_id`, and `rhyver.dialog_close_id` functions take the ID of the parent and the key of the component.
-
