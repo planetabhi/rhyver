@@ -5,6 +5,7 @@ here=$(cd "$(dirname "$0")" && pwd)
 root=$(dirname "$here")
 out=$here/dist
 export PATH="$HOME/.blood/bin:$PATH"
+command -v bun >/dev/null || { echo "build: Bun is required, see https://bun.sh" >&2; exit 1; }
 prefix=$(brew --prefix 2>/dev/null || echo /opt/homebrew)
 export BLOOD_CC="${BLOOD_CC:-$prefix/opt/llvm/bin/clang}"
 export BLOOD_WASM_LD="${BLOOD_WASM_LD:-$prefix/opt/lld/bin/wasm-ld}"
@@ -32,7 +33,7 @@ for f in abi.js trap.js host.js window.js render.js editor.js; do
 done
 cp "$src/pkg/ui/linux/shaders.wgsl.inc" "$out/ui.wgsl"
 cp "$here/index.html" "$out/index.html"
-cp "$root/lib/web/theme.js" "$out/theme.js"
+bun build "$root/lib/web/theme.ts" --target browser --outfile "$out/theme.js"
 
 # `ui.web` has no theme API, so hook the copied host: CSS variables and the font family.
 hook() {
@@ -51,4 +52,4 @@ hook window.js "$frame" \
     "import { syncTheme } from './theme.js'"
 font="(FACES[face] ?? FACES[0])"
 hook render.js "ink.font = $font" "ink.font = themedFont$font" "import { themedFont } from './theme.js'"
-echo "serve with: node $here/serve.mjs"
+echo "serve with: node $here/serve.ts"

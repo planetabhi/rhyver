@@ -6,7 +6,8 @@
 
 - Blood 0.0.28
 - LLVM and LLD
-- Node.js or Bun, to serve the demo
+- Bun, to build the web app
+- Node.js, or Bun, to serve the demo
 - Xcode Command Line Tools, to run the tests on macOS
 
 The first web build also needs a network connection. The following command installs Blood:
@@ -17,10 +18,10 @@ $ curl -fsSL https://blood-lang.org/install.sh | sh
 
 The workspace pins Blood 0.0.28. If you have a different version, Blood asks to download the pinned version.
 
-The following command installs LLVM and LLD with Homebrew:
+The following command installs LLVM, LLD, and Bun with Homebrew:
 
 ```shell-session
-$ brew install llvm lld
+$ brew install llvm lld oven-sh/bun/bun
 ```
 
 ### Build and test
@@ -33,7 +34,7 @@ $ blood check                           # Check the code
 $ blood test                            # Run the tests
 $ blood lint                            # Run the linter
 $ sh demo/build.sh                      # Build the demo app
-$ node demo/serve.mjs                   # Start a local web server
+$ node demo/serve.ts                    # Start a local web server
 ```
 
 To use Bun, replace `node` with `bun`. To use a different port, set `PORT`.
